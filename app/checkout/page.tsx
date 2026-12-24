@@ -1316,7 +1316,7 @@ function CheckoutContent() {
 
     if (orderPlaced) {
         return (
-            <div className="cart-leaf-bg min-h-screen">
+            <div key="order-placed" className="cart-leaf-bg min-h-screen">
                 <div className="cart-noise-overlay" aria-hidden="true" />
                 <div className="mx-auto max-w-7xl px-4 py-8 sm:py-16 relative z-10 flex items-center justify-center">
                     <div className="text-center max-w-lg p-10 bg-white rounded-2xl border border-[#E8E4DC] shadow-sm relative overflow-hidden">
@@ -1363,7 +1363,7 @@ function CheckoutContent() {
     };
 
     return (
-        <div className="cart-leaf-bg min-h-screen">
+        <div key="checkout-flow" className="cart-leaf-bg min-h-screen">
             <div className="cart-noise-overlay" aria-hidden="true" />
 
             {/* Step Indicator */}
