@@ -1088,6 +1088,86 @@ function CheckoutContent() {
                 return;
             }
 
+            // CASH ON DELIVERY FLOW (Test / COD enabled):
+            if (paymentMethod === 'cod') {
+                const resolvedShippingId = useNewAddress ? undefined : selectedAddressId || undefined;
+                const resolvedShippingAddr = useNewAddress ? finalNewAddress : undefined;
+                const resolvedBillingId = billingSameAsShipping
+                    ? resolvedShippingId
+                    : (useNewBillingAddress ? undefined : selectedBillingAddressId || undefined);
+                const resolvedBillingAddr = !billingSameAsShipping && useNewBillingAddress
+                    ? finalNewBillingAddress
+                    : (billingSameAsShipping && useNewAddress ? finalNewAddress : undefined);
+
+                let res: any;
+                if (isBuyNow && buyNowItem) {
+                    res = await directCheckout({
+                        customer_id: user?.id || undefined,
+                        customer_name: user?.name || undefined,
+                        customer_email: getCheckoutEmail() || undefined,
+                        items: [{ product_id: buyNowItem.product_id, variant_id: buyNowItem.variant_id, quantity: buyNowItem.quantity, unit_price: buyNowItem.unit_price }],
+                        shipping_address_id: resolvedShippingId,
+                        shipping_address: resolvedShippingAddr,
+                        billing_address_id: resolvedBillingId,
+                        billing_address: resolvedBillingAddr,
+                        payment_method: 'cod',
+                        order_notes: orderNotes.trim() || undefined,
+                        coupon_code: couponCode || undefined,
+                        redeem_points: pointsToRedeem > 0 ? pointsToRedeem : undefined,
+                        currency: countryConfig.currency,
+                        ga_client_id: getGAClientId() || undefined,
+                        attribution: getAttribution() || undefined,
+                    });
+                } else if (isAuthenticated && cartId && user?.id) {
+                    res = await checkoutOrder({
+                        cart_id: cartId,
+                        customer_id: user.id,
+                        shipping_address_id: resolvedShippingId,
+                        shipping_address: resolvedShippingAddr,
+                        billing_address_id: resolvedBillingId,
+                        billing_address: resolvedBillingAddr,
+                        coupon_code: couponCode || undefined,
+                        order_notes: orderNotes.trim() || undefined,
+                        payment_method: 'cod',
+                        redeem_points: pointsToRedeem > 0 ? pointsToRedeem : undefined,
+                        currency: countryConfig.currency,
+                        ga_client_id: getGAClientId() || undefined,
+                        attribution: getAttribution() || undefined,
+                    });
+                } else {
+                    res = await directCheckout({
+                        customer_id: user?.id || undefined,
+                        customer_name: user?.name || undefined,
+                        customer_email: getCheckoutEmail() || undefined,
+                        items: checkoutItems.map(item => ({ product_id: (item as any).product_id || '', variant_id: (item as any).variant_id, quantity: item.quantity, unit_price: Number((item as any).price || (item as any).unit_price) || 0 })),
+                        shipping_address: resolvedShippingAddr,
+                        billing_address: resolvedBillingAddr,
+                        payment_method: 'cod',
+                        order_notes: orderNotes.trim() || undefined,
+                        coupon_code: couponCode || undefined,
+                        redeem_points: pointsToRedeem > 0 ? pointsToRedeem : undefined,
+                        currency: countryConfig.currency,
+                        ga_client_id: getGAClientId() || undefined,
+                        attribution: getAttribution() || undefined,
+                    });
+                }
+
+                if (res?.success) {
+                    const placedOrderId = res.data?.order_id || res.data?.order?.order_id || null;
+                    setOrderId(placedOrderId);
+                    if (!isBuyNow) {
+                        clearCart().catch(() => {});
+                    }
+                    localStorage.removeItem(PERSIST_KEY);
+                    setOrderPlaced(true);
+                    toast.success('Order placed (Cash on Delivery)');
+                    return;
+                } else {
+                    toast.error(res?.message || 'Could not place COD order. Please try again.');
+                    return;
+                }
+            }
+
         } catch (error: any) {
             toast.error('Something went wrong. Please try again.');
             trackEvent('checkout_error', { reason: 'exception', details: error.message });
@@ -1747,6 +1827,8 @@ function CheckoutContent() {
                                         <div className="flex items-center gap-3">
                                             {paymentMethod === 'razorpay' || paymentMethod === 'cloudpayments' ? (
                                                 <><CreditCard className="w-5 h-5 text-[#91C934]" /> <span className="font-bold text-[#4A4A4A]">{RU_DICTIONARY.checkoutFlow.onlinePayment}</span></>
+                                            ) : paymentMethod === 'cod' ? (
+                                                <><Banknote className="w-5 h-5 text-[#91C934]" /> <span className="font-bold text-[#4A4A4A]">{RU_DICTIONARY.checkoutFlow.cashOnDelivery}</span></>
                                             ) : (
                                                 <><Banknote className="w-5 h-5 text-[#91C934]" /> <span className="font-bold text-[#4A4A4A]">{RU_DICTIONARY.checkoutFlow.unknownPaymentMethod}</span></>
                                             )}
