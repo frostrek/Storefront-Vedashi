@@ -1115,6 +1115,7 @@ function CheckoutContent() {
                         coupon_code: couponCode || undefined,
                         redeem_points: pointsToRedeem > 0 ? pointsToRedeem : undefined,
                         currency: countryConfig.currency,
+                        target_currency: countryConfig.currency,
                         ga_client_id: getGAClientId() || undefined,
                         attribution: getAttribution() || undefined,
                     });
@@ -1131,6 +1132,7 @@ function CheckoutContent() {
                         payment_method: 'cod',
                         redeem_points: pointsToRedeem > 0 ? pointsToRedeem : undefined,
                         currency: countryConfig.currency,
+                        target_currency: countryConfig.currency,
                         ga_client_id: getGAClientId() || undefined,
                         attribution: getAttribution() || undefined,
                     });
@@ -1147,6 +1149,7 @@ function CheckoutContent() {
                         coupon_code: couponCode || undefined,
                         redeem_points: pointsToRedeem > 0 ? pointsToRedeem : undefined,
                         currency: countryConfig.currency,
+                        target_currency: countryConfig.currency,
                         ga_client_id: getGAClientId() || undefined,
                         attribution: getAttribution() || undefined,
                     });

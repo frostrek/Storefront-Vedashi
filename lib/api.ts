@@ -1144,6 +1144,7 @@ export async function directCheckout(data: {
     ga_client_id?: string;
     attribution?: TrafficSource | null;
     currency?: string;
+    target_currency?: string;
 }) {
     try {
         const res = await authFetch(`${API_URL}/api/orders/direct`, {
@@ -1240,6 +1241,7 @@ export async function checkoutOrder(data: {
     payment_method?: string;
     redeem_points?: number;
     currency?: string;
+    target_currency?: string;
     ga_client_id?: string;
     attribution?: any;
 }) {
