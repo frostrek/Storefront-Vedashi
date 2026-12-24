@@ -1587,6 +1587,15 @@ function CheckoutContent() {
                                                     </div>
                                                 </div>
                                             </label>
+                                        {process.env.NEXT_PUBLIC_ENABLE_COD === 'true' && (
+                                            <label className={`flex items-start sm:items-center gap-4 rounded-xl border-2 p-5 cursor-pointer transition-all ${paymentMethod === 'cod' ? 'border-[#91C934] bg-[#91C934]/5 shadow-sm' : 'border-[#D4CFC0] bg-white hover:border-[#CEDBCE]'}`}>
+                                                <input type="radio" name="payment-method" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} className="w-5 h-5 appearance-none rounded-full border border-[#D4CFC0] checked:border-[#91C934] checked:bg-[#91C934] checked:ring-2 checked:ring-white checked:ring-inset transition-all cursor-pointer focus:outline-none mt-0.5 sm:mt-0" />
+                                                <div className="flex-1 flex items-center gap-2">
+                                                    <Banknote className={`h-5 w-5 ${paymentMethod === 'cod' ? 'text-[#91C934]' : 'text-[#8B7A3D]'}`} />
+                                                    <span className="font-bold text-[#1A1A1A]">{RU_DICTIONARY.checkoutFlow.cashOnDelivery}</span>
+                                                </div>
+                                            </label>
+                                        )}
                                     </div>
 
                                     {/* Billing Address Toggle */}
