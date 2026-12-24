@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import FrostyWidget from "@/components/FrostyWidget";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
 import { AuthProvider } from "@/context/AuthContext";
@@ -37,6 +36,9 @@ const playfair = Playfair_Display({
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vedashiherbals.com';
 const NO_INDEX = process.env.NEXT_PUBLIC_NO_INDEX === 'true';
+const TOSMI_WIDGET_URL = process.env.NEXT_PUBLIC_TOSMI_WIDGET_URL?.trim();
+const TOSMI_EMBED_KEY = process.env.NEXT_PUBLIC_TOSMI_EMBED_KEY?.trim();
+const TOSMI_STORE_ID = process.env.NEXT_PUBLIC_TOSMI_STORE_ID?.trim();
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -131,15 +133,29 @@ export default async function RootLayout({
     clearTimeout(timeoutId);
   }
 
+  const tosmiChat = TOSMI_WIDGET_URL && TOSMI_EMBED_KEY ? (
+    <script
+      src={TOSMI_WIDGET_URL}
+      data-tosmi-key={TOSMI_EMBED_KEY}
+      data-tosmi-position="bottom-right"
+      data-chat-store={TOSMI_STORE_ID || undefined}
+      data-chat-identity={TOSMI_STORE_ID ? "/account/chat-identity" : undefined}
+      async
+    />
+  ) : null;
+
   if (isMaintenance) {
     return (
       <html lang="ru" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
         <body className={`min-h-screen bg-[#1A1814] ${inter.className}`}>
           <MaintenancePage message={maintenanceMessage} />
+          {tosmiChat}
         </body>
       </html>
     );
   }
+
+  const LegacyChat = tosmiChat ? null : (await import("@/components/FrostyWidget")).default;
 
   return (
     <html lang="ru" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
@@ -226,7 +242,8 @@ export default async function RootLayout({
                       <main className="flex-1">{children}</main>
                       <Footer />
                       <CookieBanner />
-                      <FrostyWidget />
+                      {tosmiChat}
+                      {LegacyChat && <LegacyChat />}
                     </WishlistProvider>
                   </CartProvider>
                 </CurrencyProvider>

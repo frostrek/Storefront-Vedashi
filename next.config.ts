@@ -86,7 +86,9 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: '/:path*',
+        source: process.env.NEXT_PUBLIC_TOSMI_STORE_ID?.trim()
+          ? '/:path((?!account/chat-identity/?$).*)'
+          : '/:path*',
         has: [
           {
             type: 'host',

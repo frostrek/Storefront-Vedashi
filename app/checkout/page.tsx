@@ -49,6 +49,14 @@ type PaymentMethod = 'razorpay' | 'cloudpayments' | 'cod';
 /* ─── Component ─────────────────────────────────────────────── */
 
 const STEPS = ['BAG', 'SHIPPING', 'PAYMENT', 'REVIEW'] as const;
+const TOSMI_CONSENT_COMPANY_NAME = process.env.NEXT_PUBLIC_TOSMI_CONSENT_COMPANY_NAME?.trim();
+
+function orderUpdateConsent(checked: boolean | undefined, wording: string | undefined) {
+    return checked && wording ? {
+        whatsapp_order_updates: true,
+        whatsapp_order_updates_wording: wording,
+    } : {};
+}
 
 function StepIndicator({
     currentStep = 1,
@@ -105,6 +113,10 @@ function CheckoutContent() {
     const isBuyNow = searchParams.get('buyNow') === 'true';
     const { items, totalPrice, clearCart, cartId, couponCode, couponDiscount, couponType, removeCoupon, applyCoupon, totalItems, orderNotes, setOrderNotes } = useCart();
     const { user, isAuthenticated } = useAuth();
+    const orderUpdateCheckbox = useRef<HTMLInputElement>(null);
+    const orderUpdateWording = isAuthenticated && TOSMI_CONSENT_COMPANY_NAME
+        ? `I agree to receive WhatsApp order updates from ${TOSMI_CONSENT_COMPANY_NAME}.`
+        : undefined;
 
     const [step, setStep] = useState(1); // 1: Shipping, 2: Payment, 3: Review
     const [maxStepReached, setMaxStepReached] = useState(1);
@@ -940,6 +952,7 @@ function CheckoutContent() {
         setPlacing(true);
         setPaymentFailed(false);
 
+        const consent = orderUpdateConsent(orderUpdateCheckbox.current?.checked, orderUpdateWording);
         try {
 
             let finalNewAddress = newAddress;
@@ -974,6 +987,7 @@ function CheckoutContent() {
                 let checkoutData: any;
                 if (isBuyNow && buyNowItem) {
                     checkoutData = {
+                        ...consent,
                         customer_id: user?.id || undefined,
                         customer_name: user?.name || undefined,
                         customer_email: getCheckoutEmail() || undefined,
@@ -991,6 +1005,7 @@ function CheckoutContent() {
                     };
                 } else if (isAuthenticated && cartId && user?.id) {
                     checkoutData = {
+                        ...consent,
                         cart_id: cartId,
                         customer_id: user.id,
                         shipping_address_id: useNewAddress ? undefined : selectedAddressId || undefined,
@@ -1007,6 +1022,7 @@ function CheckoutContent() {
                     };
                 } else {
                     checkoutData = {
+                        ...consent,
                         customer_id: user?.id || undefined,
                         customer_name: user?.name || undefined,
                         customer_email: getCheckoutEmail() || undefined,
@@ -1035,6 +1051,7 @@ function CheckoutContent() {
                 let checkoutData: any;
                 if (isBuyNow && buyNowItem) {
                     checkoutData = {
+                        ...consent,
                         customer_id: user?.id || undefined,
                         customer_name: user?.name || undefined,
                         customer_email: getCheckoutEmail() || undefined,
@@ -1052,6 +1069,7 @@ function CheckoutContent() {
                     };
                 } else if (isAuthenticated && cartId && user?.id) {
                     checkoutData = {
+                        ...consent,
                         cart_id: cartId,
                         customer_id: user.id,
                         shipping_address_id: useNewAddress ? undefined : selectedAddressId || undefined,
@@ -1068,6 +1086,7 @@ function CheckoutContent() {
                     };
                 } else {
                     checkoutData = {
+                        ...consent,
                         customer_id: user?.id || undefined,
                         customer_name: user?.name || undefined,
                         customer_email: getCheckoutEmail() || undefined,
@@ -1102,6 +1121,7 @@ function CheckoutContent() {
                 let res: any;
                 if (isBuyNow && buyNowItem) {
                     res = await directCheckout({
+                        ...consent,
                         customer_id: user?.id || undefined,
                         customer_name: user?.name || undefined,
                         customer_email: getCheckoutEmail() || undefined,
@@ -1120,6 +1140,7 @@ function CheckoutContent() {
                     });
                 } else if (isAuthenticated && cartId && user?.id) {
                     res = await checkoutOrder({
+                        ...consent,
                         cart_id: cartId,
                         customer_id: user.id,
                         shipping_address_id: resolvedShippingId,
@@ -1136,6 +1157,7 @@ function CheckoutContent() {
                     });
                 } else {
                     res = await directCheckout({
+                        ...consent,
                         customer_id: user?.id || undefined,
                         customer_name: user?.name || undefined,
                         customer_email: getCheckoutEmail() || undefined,
@@ -1844,6 +1866,18 @@ function CheckoutContent() {
 
 
                                 <div className="mt-8">
+                                    {orderUpdateWording && (
+                                        <label className="mb-4 flex items-center gap-3 cursor-pointer group">
+                                            <input
+                                                key={user?.id}
+                                                ref={orderUpdateCheckbox}
+                                                type="checkbox"
+                                                autoComplete="off"
+                                                className="w-5 h-5 shrink-0 appearance-none rounded border border-[#D4CFC0] group-hover:border-[#91C934] checked:border-[#91C934] checked:bg-[#91C934] checked:ring-2 checked:ring-white checked:ring-inset cursor-pointer"
+                                            />
+                                            <span className="text-sm font-medium text-[#4A4A4A]">{orderUpdateWording}</span>
+                                        </label>
+                                    )}
                                     <button onClick={handlePlaceOrder} disabled={placing || paymentProcessing} className="cart-checkout-btn w-full text-center flex items-center justify-center gap-2 py-4 text-base">
                                         {placing || paymentProcessing ? <><Loader2 className="h-5 w-5 animate-spin" /> {RU_DICTIONARY.checkoutFlow.processingRitual}</> : <><Lock className="w-4 h-4" /> {RU_DICTIONARY.checkoutFlow.placeFinalOrder} {format(grandTotal)}</>}
                                     </button>
