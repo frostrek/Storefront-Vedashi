@@ -1,4 +1,10 @@
 const noStore = { 'Cache-Control': 'no-store' };
+// Match the shop's known registrable domain without guessing at public suffixes.
+const shopDomain = 'vedashiherbals.com';
+
+function isShopHost(hostname: string) {
+    return hostname === shopDomain || hostname.endsWith(`.${shopDomain}`);
+}
 
 function identityResponse(assertion: string | null = null, status = 200) {
     return Response.json({ data: { assertion } }, { status, headers: noStore });
@@ -13,7 +19,8 @@ export async function POST(request: Request) {
 
     const site = process.env.NEXT_PUBLIC_SITE_URL || 'https://vedashiherbals.com';
     const origin = request.headers.get('origin');
-    if (!origin?.startsWith('https://') || !URL.canParse(site) || origin !== new URL(site).origin) {
+    const siteUrl = URL.canParse(site) ? new URL(site) : null;
+    if (!siteUrl || siteUrl.protocol !== 'https:' || origin !== siteUrl.origin) {
         return identityResponse(null, 403);
     }
 
@@ -25,11 +32,20 @@ export async function POST(request: Request) {
     if (!isNonce(nonce) || Object.keys(body).length !== 1) return identityResponse(null, 400);
 
     const session = request.headers.get('cookie')?.match(/(?:^|;\s*)(access_token=[^;]+)/)?.[1];
-    const backend = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, '');
-    if (!session || !backend) return identityResponse();
+    const apiAddress = process.env.NEXT_PUBLIC_API_URL?.trim();
+    if (!session || !apiAddress || !URL.canParse(apiAddress)) return identityResponse();
+
+    const backend = new URL(apiAddress);
+    if (backend.protocol !== 'https:' || backend.username || backend.password || backend.search || backend.hash) {
+        return identityResponse();
+    }
+    if (backend.hostname !== siteUrl.hostname && !(isShopHost(siteUrl.hostname) && isShopHost(backend.hostname))) {
+        return identityResponse();
+    }
+    backend.pathname = `${backend.pathname.replace(/\/$/, '')}/api/tosmi/chat-identity`;
 
     try {
-        const response = await fetch(`${backend}/api/tosmi/chat-identity`, {
+        const response = await fetch(backend, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Cookie: session, Origin: origin },
             body: JSON.stringify({ nonce }),

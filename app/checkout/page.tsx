@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams, useParams } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
-import { getCart, clearCart as clearCartApi, checkoutOrder, getAddresses, updateAddress, deleteAddress, directCheckout, createPaymentOrder, verifyPayment, initiatePaymentCheckout, initiateCloudPaymentsCheckout, verifyCloudPayment, lookupPostalCode, getLoyaltyWallet, updateCheckoutDraft } from '@/lib/api';
+import { API_URL, authFetch, getCart, clearCart as clearCartApi, checkoutOrder, getAddresses, updateAddress, deleteAddress, directCheckout, createPaymentOrder, verifyPayment, initiatePaymentCheckout, initiateCloudPaymentsCheckout, verifyCloudPayment, lookupPostalCode, getLoyaltyWallet, updateCheckoutDraft } from '@/lib/api';
 import { useCurrency } from '@/context/CurrencyContext';
 import { Address } from '@/types';
 import { COUNTRIES } from '@/lib/countries';
@@ -23,6 +23,7 @@ import { CountryCode } from 'libphonenumber-js';
 import { trackPurchase, EcommerceItem, trackEvent, trackCheckoutStep, clearCheckoutStepKeys } from '@/lib/analytics/gtag';
 import { getGAClientId, getAttribution } from '@/lib/analytics/attribution';
 import PerformanceStore from '@/lib/analytics/performance';
+import { confirmsOrderUpdateCustomer, takeOrderUpdateConsent } from './order-update-consent';
 
 /* ─── Types ─────────────────────────────────────────────────── */
 
@@ -50,13 +51,6 @@ type PaymentMethod = 'razorpay' | 'cloudpayments' | 'cod';
 
 const STEPS = ['BAG', 'SHIPPING', 'PAYMENT', 'REVIEW'] as const;
 const TOSMI_CONSENT_COMPANY_NAME = process.env.NEXT_PUBLIC_TOSMI_CONSENT_COMPANY_NAME?.trim();
-
-function orderUpdateConsent(checked: boolean | undefined, wording: string | undefined) {
-    return checked && wording ? {
-        whatsapp_order_updates: true,
-        whatsapp_order_updates_wording: wording,
-    } : {};
-}
 
 function StepIndicator({
     currentStep = 1,
@@ -113,10 +107,29 @@ function CheckoutContent() {
     const isBuyNow = searchParams.get('buyNow') === 'true';
     const { items, totalPrice, clearCart, cartId, couponCode, couponDiscount, couponType, removeCoupon, applyCoupon, totalItems, orderNotes, setOrderNotes } = useCart();
     const { user, isAuthenticated } = useAuth();
+    const customerId = user?.id;
+    const [confirmedCustomerId, setConfirmedCustomerId] = useState<string | null>(null);
     const orderUpdateCheckbox = useRef<HTMLInputElement>(null);
-    const orderUpdateWording = isAuthenticated && TOSMI_CONSENT_COMPANY_NAME
+    const orderUpdateWording = confirmedCustomerId === customerId && TOSMI_CONSENT_COMPANY_NAME
         ? `I agree to receive WhatsApp order updates from ${TOSMI_CONSENT_COMPANY_NAME}.`
         : undefined;
+
+    useEffect(() => {
+        if (!TOSMI_CONSENT_COMPANY_NAME || !customerId) return;
+
+        const controller = new AbortController();
+        authFetch(`${API_URL}/api/auth/me`, { cache: 'no-store', signal: controller.signal })
+            .then(response => confirmsOrderUpdateCustomer(response, customerId))
+            .then(confirmed => {
+                if (confirmed && !controller.signal.aborted) setConfirmedCustomerId(customerId);
+            })
+            .catch(() => { /* Leave consent hidden when session confirmation fails. */ });
+
+        return () => {
+            controller.abort();
+            setConfirmedCustomerId(null);
+        };
+    }, [customerId]);
 
     const [step, setStep] = useState(1); // 1: Shipping, 2: Payment, 3: Review
     const [maxStepReached, setMaxStepReached] = useState(1);
@@ -952,7 +965,7 @@ function CheckoutContent() {
         setPlacing(true);
         setPaymentFailed(false);
 
-        const consent = orderUpdateConsent(orderUpdateCheckbox.current?.checked, orderUpdateWording);
+        const consent = takeOrderUpdateConsent(orderUpdateCheckbox.current, orderUpdateWording);
         try {
 
             let finalNewAddress = newAddress;

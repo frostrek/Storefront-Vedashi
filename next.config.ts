@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const chatIdentityEnabled = Boolean(process.env.NEXT_PUBLIC_TOSMI_STORE_ID?.trim());
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   turbopack: {},
@@ -86,7 +88,7 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: process.env.NEXT_PUBLIC_TOSMI_STORE_ID?.trim()
+        source: chatIdentityEnabled
           ? '/:path((?!account/chat-identity/?$).*)'
           : '/:path*',
         has: [
@@ -131,6 +133,9 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
+      ...(chatIdentityEnabled ? [
+        { source: '/account/chat-identity', destination: '/api/internal/tosmi-chat-identity' },
+      ] : []),
       { source: '/katalog', destination: '/products' },
       { source: '/katalog/:slug*', destination: '/products/:slug*' },
       { source: '/tovar/:slug', destination: '/product/:slug' },
