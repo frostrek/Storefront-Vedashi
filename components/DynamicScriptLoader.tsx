@@ -72,7 +72,7 @@ export default function DynamicScriptLoader() {
         }
     }, [consent]);
 
-    if (!consent) return <></>;
+    if (!consent || process.env.NEXT_PUBLIC_NO_INDEX === 'true' || process.env.NEXT_PUBLIC_DISABLE_ANALYTICS === 'true') return <></>;
 
     return (
         <>

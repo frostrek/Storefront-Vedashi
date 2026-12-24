@@ -1,7 +1,16 @@
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://vedashiherbals.com";
+const SITE_DOMAIN = (() => {
+  try {
+    return new URL(SITE_URL).hostname;
+  } catch {
+    return "vedashiherbals.com";
+  }
+})();
+
 export const SITE_CONFIG = {
   name: "Vedashi Herbals",
-  domain: "vedashiherbals.com",
-  url: "https://vedashiherbals.com",
+  domain: SITE_DOMAIN,
+  url: SITE_URL,
   locale: "ru-RU",
   currency: {
     code: "RUB",

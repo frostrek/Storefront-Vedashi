@@ -26,6 +26,9 @@ async function fetchSitemapData() {
 }
 
 export async function POST(request: Request) {
+    if (process.env.NEXT_PUBLIC_NO_INDEX === 'true') {
+        return NextResponse.json({ success: false, disabled: true }, { status: 200 });
+    }
     // 1. Verify Secret Token
     const { searchParams } = new URL(request.url);
     const token = searchParams.get('secret');

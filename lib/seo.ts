@@ -138,6 +138,7 @@ export function buildProductMeta(product: ProductSeoInput, currentCountry: strin
     const ogImage = seo?.og_image || `${SITE_URL}/${pathStrategy}/opengraph-image`;
     const keywords = seo?.meta_keywords || [product.product_name, product.brand, product.category, SITE_NAME].filter(Boolean).join(', ');
 
+    const noIndex = process.env.NEXT_PUBLIC_NO_INDEX === 'true';
     const robotsValue = seo?.robots || 'index, follow';
     const [indexDirective, followDirective] = robotsValue.split(',').map((s: string) => s.trim());
 
@@ -149,10 +150,12 @@ export function buildProductMeta(product: ProductSeoInput, currentCountry: strin
             canonical,
             languages: buildHreflang(pathStrategy)
         },
-        robots: {
-            index: indexDirective !== 'noindex',
-            follow: followDirective !== 'nofollow',
-        },
+        robots: noIndex
+            ? { index: false, follow: false }
+            : {
+                index: indexDirective !== 'noindex',
+                follow: followDirective !== 'nofollow',
+            },
         openGraph: {
             title: seo?.og_title || title,
             description: seo?.og_description || description,
@@ -182,6 +185,7 @@ export function buildCategoryMeta(category: CategorySeoInput, currentCountry: st
     
     const ogImage = seo?.og_image || category.image_url || DEFAULT_OG_IMAGE;
 
+    const noIndex = process.env.NEXT_PUBLIC_NO_INDEX === 'true';
     const robotsValue = seo?.robots || 'index, follow';
     const [indexDirective, followDirective] = robotsValue.split(',').map((s: string) => s.trim());
 
@@ -192,10 +196,12 @@ export function buildCategoryMeta(category: CategorySeoInput, currentCountry: st
             canonical,
             languages: buildHreflang(pathStrategy)
         },
-        robots: {
-            index: indexDirective !== 'noindex',
-            follow: followDirective !== 'nofollow',
-        },
+        robots: noIndex
+            ? { index: false, follow: false }
+            : {
+                index: indexDirective !== 'noindex',
+                follow: followDirective !== 'nofollow',
+            },
         openGraph: {
             title: seo?.og_title || title,
             description: seo?.og_description || description,
@@ -224,9 +230,11 @@ export function buildPLPMeta(hasFilters = false, currentCountry: string = 'ru'):
             canonical: `${SITE_URL}/${pathStrategy}`,
             languages: buildHreflang(pathStrategy)
         },
-        robots: hasFilters
-            ? { index: false, follow: true }   // noindex filtered pages
-            : { index: true, follow: true },
+        robots: process.env.NEXT_PUBLIC_NO_INDEX === 'true'
+            ? { index: false, follow: false }
+            : hasFilters
+                ? { index: false, follow: true }   // noindex filtered pages
+                : { index: true, follow: true },
         openGraph: {
             title: 'Каталог — Премиальная Аюрведа | Vedashi Herbals',
             description: 'Откройте нашу коллекцию премиальных аюрведических средств и натуральных формул.',

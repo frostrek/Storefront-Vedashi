@@ -6,6 +6,9 @@ import { notFound, redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { RU_DICTIONARY } from '@/content/ru';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vedashiherbals.com';
+const NO_INDEX = process.env.NEXT_PUBLIC_NO_INDEX === 'true';
+
 type Props = { params: Promise<{ slug: string }> };
 
 // Map of legacy hardcoded URLs to their new dynamic document_type system roles
@@ -29,12 +32,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         title: `${doc.title} | Vedashi Herbals`,
         description: doc.meta_description || fallbackDescription,
         alternates: {
-            canonical: `https://vedashiherbals.com/${slug}`,
+            canonical: `${SITE_URL}/${slug}`,
         },
+        ...(NO_INDEX ? { robots: { index: false, follow: false } } : {}),
         openGraph: {
             title: `${doc.title} | Vedashi Herbals`,
             description: doc.meta_description || fallbackDescription,
-            url: `https://vedashiherbals.com/${slug}`,
+            url: `${SITE_URL}/${slug}`,
             siteName: 'Vedashi Herbals',
             locale: 'ru_RU',
             type: 'website',

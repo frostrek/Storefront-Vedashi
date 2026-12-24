@@ -36,9 +36,11 @@ const playfair = Playfair_Display({
 });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vedashiherbals.com';
+const NO_INDEX = process.env.NEXT_PUBLIC_NO_INDEX === 'true';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  ...(NO_INDEX ? { robots: { index: false, follow: false } } : {}),
   title: {
     default: "Vedashi Herbals (ВЕДАШИ ХЕРБАЛС) — Индийские продукты и премиум велнес",
     template: "%s | Vedashi Herbals",
