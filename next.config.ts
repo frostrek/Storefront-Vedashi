@@ -4,7 +4,20 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   turbopack: {},
   images: {
+    unoptimized: process.env.NEXT_PUBLIC_NO_INDEX === 'true',
     remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'test.vedashiherbals.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'test-api.vedashiherbals.com',
+        port: '',
+        pathname: '/**',
+      },
       {
         protocol: 'https',
         hostname: 's3.twcstorage.ru',
