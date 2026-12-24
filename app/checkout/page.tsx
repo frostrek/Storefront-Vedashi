@@ -1334,10 +1334,10 @@ function CheckoutContent() {
                             Your sacred herbs and authentic formulations are being prepared with care. We&apos;ll notify you regarding the delivery schedule.
                         </p>
                         <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
-                            <Link href={`/${routeCountry}${ROUTES.katalog}`} className="cart-checkout-btn !w-auto bg-[#E8E4DC] hover:bg-[#D4CFC0] order-2 sm:order-1">
+                            <Link href={ROUTES.katalog} className="cart-checkout-btn !w-auto bg-[#E8E4DC] hover:bg-[#D4CFC0] order-2 sm:order-1">
                                 {RU_DICTIONARY.checkoutFlow.continueExploring}
                             </Link>
-                            <Link href={`/${routeCountry}${ROUTES.account}`} className="cart-checkout-btn !w-auto order-1 sm:order-2">
+                            <Link href={ROUTES.account} className="cart-checkout-btn !w-auto order-1 sm:order-2">
                                 {RU_DICTIONARY.checkoutFlow.trackYourJourney}
                             </Link>
                         </div>
